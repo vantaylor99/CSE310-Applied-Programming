@@ -1,7 +1,8 @@
 import { Dirent } from "node:fs";
 // import { readFile } from "node:fs/promises";
 import { readdir, stat } from "node:fs/promises";
-import { join, extname } from "node:path";
+import { join, extname, relative } from "node:path";
+import { createRow } from "./create-csv";
 
 // function readFiles(path: string): Promise<Entry> {
 
@@ -25,6 +26,7 @@ interface EntryFile {
     kind: "file"
     fileFormat: string;
     size: number;
+    modifiedAt: Date;
 }
 
 interface SummaryTotals {
@@ -89,12 +91,14 @@ export class DirectoryScanner {
             }
             else if (entry.isFile()) {
                 const pathVar = join(entry.parentPath, entry.name);
+                const fileStats = await stat(pathVar)
                 const item: EntryFile = {
                     name: entry.name,
                     path: pathVar,
                     kind: "file",
                     fileFormat: extname(entry.name),
-                    size: (await stat(pathVar)).size
+                    size: fileStats.size,
+                    modifiedAt: fileStats.mtime
                 }
                 items.push(item)
             }
@@ -117,6 +121,30 @@ export class DirectoryScanner {
         else {
             console.log("No files to show.")
         }
+    }
+
+    collectCsvRows(items: Entry[]): string[] {
+        const rows: string[] = [];
+
+        for (const entry of items) {
+            if (entry.kind === "folder") {
+                for (const row of this.collectCsvRows(entry.children)) {
+                    rows.push(row);
+                }
+            } else {
+                const relativePath = relative(this.path, entry.path).replaceAll("\\", "/");
+
+                rows.push(createRow([
+                    relativePath,
+                    entry.name,
+                    entry.fileFormat,
+                    entry.size,
+                    entry.modifiedAt.toISOString(),
+                ]));
+            }
+        }
+
+        return rows;
     }
 
     printSummary(totals: SummaryTotals) {

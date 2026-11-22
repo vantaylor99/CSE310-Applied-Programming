@@ -1,22 +1,25 @@
 # Overview
 
-Hello World example project
+This project was something I put together in connection with my TypeScript project that creates a file tree for a directory. This one takes a CSV from that project and then analyzes it, creates separate CSVs to describe the contents of the directory, and creates charts to visualize the data.
+
+The [Module 2 README](modules/module-2/README.md) includes the dataset description and analysis results.
 
 [Software Demo Video](https://youtu.be/N4PKxBei2-4)
 
 # Development Environment
 
-Python
+Python, pandas, and matplotlib
 
 # Useful Websites
 
-[Youtube](youtube.com)
+[Matplot Tutorial](https://www.youtube.com/watch?v=nKxLfUrkLE8&t=982s)
+[Pandas (Grouping & Aggregating)](https://www.youtube.com/watch?v=txMdrV1Ut64)
 
 # Applied Programming Modules
 
 - [Module 1: TypeScript](modules/module-1/README.md): exercises in `practice/`,
   sample files in `fixtures/`, and project code in `src/`.
-- `modules/module-2/`: reserved for the second module.
+- [Module 2 — Python inventory analysis](modules/module-2/README.md)
 - `modules/module-3/`: reserved for the third module.
 
 The original Hello World Python project remains at the repository root.
