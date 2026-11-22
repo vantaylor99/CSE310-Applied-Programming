@@ -4,7 +4,7 @@ This project was something I put together in connection with my TypeScript proje
 
 The [Module 2 README](modules/module-2/README.md) includes the dataset description and analysis results.
 
-[Software Demo Video](https://youtu.be/N4PKxBei2-4)
+[Module 2 Software Demo Video](https://youtu.be/dUJtQfjngs8)
 
 # Development Environment
 
@@ -14,6 +14,7 @@ Python, pandas, and matplotlib
 
 [Matplot Tutorial](https://www.youtube.com/watch?v=nKxLfUrkLE8&t=982s)
 [Pandas (Grouping & Aggregating)](https://www.youtube.com/watch?v=txMdrV1Ut64)
+[Video Demonstration](https://youtu.be/NJKPVep2HB0)
 
 # Applied Programming Modules
 

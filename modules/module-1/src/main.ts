@@ -2,8 +2,8 @@
 import { DirectoryScanner } from "./read-files";
 import { writeCSV } from "./create-csv";
 
-const emptyFolderScan = new DirectoryScanner("modules/module-1/Parent Folder/Child Folder 1/Empty Folder");
 const testFolderScan = new DirectoryScanner("modules/module-1/Parent Folder");
+const emptyFolderScan = new DirectoryScanner("modules/module-1/Parent Folder/Child Folder 1/Empty Folder");
 const fakeFolderScan = new DirectoryScanner("C:/repos/school/fakeFolder");
 
 emptyFolderScan.displayResults().catch(console.error)
