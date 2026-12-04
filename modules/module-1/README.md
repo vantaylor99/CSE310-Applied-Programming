@@ -2,7 +2,7 @@
 
 I wanted to further my understanding of typescript so I put together this application to learn more about it and practice my programming skills. This project at its core is a directory scanner that can read a directories path, gather some information about it and its contents, then dispaly those results as a tree in the console. 
 
-[Software Demo Video](http://youtube.link.goes.here)
+[Software Demo Video](https://youtu.be/NJKPVep2HB0)
 
 # Development Environment
 

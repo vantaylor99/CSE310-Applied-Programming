@@ -9,16 +9,18 @@ HOST = "127.0.0.1"
 PORT = 5001
 
 # Choose what to send, 'list_received', 'ping' or 'upload' (so far)
-request_type = "list_received"  
+# request_type = "list_received"  
 # request_type = "ping"  
-# request_type = "upload"  
+request_type = "upload"  
 
 
 
 photo_path = Path(__file__).parent / "test-photo.jpg"
 video_path = Path(__file__).parent / "test-video.mp4"
-# file_path = video_path
-file_path = photo_path
+test_path =  Path(__file__).parent / "test-assets/source/identical.txt"
+file_path = video_path
+# file_path = photo_path
+# file_path = test_path
 
 
 # 2. Build the request dictionary. Nothing is sent in this section.
@@ -53,7 +55,6 @@ print("Connected to the receiver.")
 message = json.dumps(request) + "\n"
 message_bytes = message.encode("utf-8")
 client_socket.sendall(message_bytes)
-print(f'Sent: {message}')
 
 
 # 5. For uploads only: send file bytes and calculate the source hash.
@@ -70,7 +71,6 @@ if request_type == "upload":
     ready_text = ready_message.decode('utf-8')
     ready_response = json.loads(ready_text)
 
-    print(f'Ready response: {ready_response}')
     
     if ready_response["status"] == "hash_required":
         source_file_hash = hashlib.sha256()
@@ -83,9 +83,33 @@ if request_type == "upload":
                 chunk = source_file.read(4096)
 
         source_hash = source_file_hash.hexdigest()
-        print(f'Source hash: {source_hash}')
 
+        hash_response = {
+            "sha256": source_hash
+        }
+
+        hash_message = json.dumps(hash_response) + "\n"
+        hash_bytes = hash_message.encode('utf-8')
+        client_socket.sendall(hash_bytes)
+
+        ready_bytes = leftover_bytes
+
+        while b"\n" not in ready_bytes:
+            chunk = client_socket.recv(1024)
+
+            if chunk == b"":
+                raise ConnectionError("Receiver disconnected before sending its decision")
+
+            ready_bytes += chunk
+
+        ready_message, leftover_bytes = ready_bytes.split(b"\n", 1)
+        ready_text = ready_message.decode('utf-8')
+        ready_response = json.loads(ready_text)
         
+    if ready_response["status"] == "skipped":
+        print("Skipped: this file already exists with matching contents. (compared hashes)")
+        client_socket.close()
+        raise SystemExit
     if ready_response["status"] != "ready":
         raise RuntimeError("Ready status not received.")
 
@@ -100,7 +124,6 @@ if request_type == "upload":
             chunk = source_file.read(4096)
 
     expected_hash = file_hash.hexdigest()
-    print(f"Source SHA-256: {expected_hash}")
 
 
 # 6. Receive the complete reply. The receiver closes its connection when done.

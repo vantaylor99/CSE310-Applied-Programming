@@ -13,6 +13,19 @@ def receive_chunk(connection, amount):
             continue
 
 
+def choose_available_path(destination_file_path: Path):
+    original_path = destination_file_path
+    counter = 1
+
+    while destination_file_path.exists():
+                    # {photo} + ({counter}) + {suffix} = photo(1).jpg 
+        new_name = (f"{original_path.stem}({counter}){original_path.suffix}")
+
+        destination_file_path = original_path.with_name(new_name)
+        counter += 1
+    return destination_file_path
+
+
 HOST = "127.0.0.1"
 PORT = 5001
 
@@ -108,19 +121,25 @@ try:
                         existing_hash = existing_file_hash.hexdigest()
                         print(f"Source hash:   {source_hash}")
                         print(f"Existing hash: {existing_hash}")
-                        
-                        
+
+                        if source_hash == existing_hash:
+                            skip_response = {
+                                "status": "skipped",
+                                "filename": destination_file_path.name
+                            }
+
+                            skip_message = json.dumps(skip_response) + "\n"
+                            skip_bytes = skip_message.encode('utf-8')
+                            connection.sendall(skip_bytes)
+
+                            connection.close()
+                            continue
+                        else:
+                            destination_file_path = choose_available_path(destination_file_path)
 
                     else:
                         print("File sizes differ, we need a different destination name")
-                        original_destination_file_path = destination_file_path
-                        counter = 1
-
-                        while destination_file_path.exists():
-                            new_name =    f'{original_destination_file_path.stem}({counter}){original_destination_file_path.suffix}'
-
-                            destination_file_path = original_destination_file_path.with_name(new_name)
-                            counter += 1
+                        destination_file_path = choose_available_path(destination_file_path)
                 else:
                     print(f'Destination name is available: {destination_file_path.name}')
 
@@ -158,8 +177,9 @@ try:
                             f"{percent:.1f}%"
                         )
 
-                        # Temporary delay so each receiving step is visible.
-                        # time.sleep(0.01)
+                        # Optional delay so each receiving step is visible.
+                        time.sleep(0.01)
+
                 received_hash = hashlib.sha256()
 
                 with destination_file_path.open("rb") as saved_file:
@@ -174,7 +194,7 @@ try:
 
                 receipt = {
                     "status": "saved",
-                    "filename": filename,
+                    "filename": destination_file_path.name,
                     "sha256": actual_hash
                 }
             case "list_received":
