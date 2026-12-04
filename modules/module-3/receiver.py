@@ -53,7 +53,11 @@ try:
 
         match request["type"]:
             case "ping":
-                reply = "pong"
+                receipt = {
+                    "status": "ok",
+                    "type": "ping",
+                    "message": "pong"
+                }
             case "upload":
                 filename = request["filename"]
                 size = request["size"]
@@ -61,9 +65,77 @@ try:
                 destination_folder = Path(__file__).parent / "received"
                 destination_folder.mkdir(exist_ok=True)
 
-                destination = destination_folder / Path(filename).name
+                destination_file_path = destination_folder / Path(filename).name
 
-                with destination.open("xb") as output:
+                if destination_file_path.exists():
+                    print(f'Destination already exists: {destination_file_path.name}')
+                    existing_size = destination_file_path.stat().st_size
+                    if existing_size == size:
+                        print("File size matches, check hash.")
+                        hash_response = {
+                            "status": "hash_required",
+                            "filename": destination_file_path.name
+                        }
+
+                        hash_message = json.dumps(hash_response) + "\n"
+                        hash_bytes = hash_message.encode('utf-8')
+                        connection.sendall(hash_bytes)
+
+                        source_hash_bytes = b""
+
+                        while b"\n" not in source_hash_bytes:
+                            chunk = receive_chunk(connection, 1024)
+
+                            if chunk == b"":
+                                raise ConnectionError("Sender disconnected before supplying its hash.")
+                            
+                            source_hash_bytes += chunk
+
+                        hash_message_bytes, leftover_hash_bytes = source_hash_bytes.split(b"\n", 1)
+                        hash_message_text = hash_message_bytes.decode("utf-8")
+                        source_hash_response = json.loads(hash_message_text)
+
+                        source_hash = source_hash_response["sha256"]
+                        existing_file_hash = hashlib.sha256()
+
+                        with destination_file_path.open("rb") as existing_file:
+                            chunk = existing_file.read(4096)
+
+                            while chunk != b"":
+                                existing_file_hash.update(chunk)
+                                chunk = existing_file.read(4096)
+
+                        existing_hash = existing_file_hash.hexdigest()
+                        print(f"Source hash:   {source_hash}")
+                        print(f"Existing hash: {existing_hash}")
+                        
+                        
+
+                    else:
+                        print("File sizes differ, we need a different destination name")
+                        original_destination_file_path = destination_file_path
+                        counter = 1
+
+                        while destination_file_path.exists():
+                            new_name =    f'{original_destination_file_path.stem}({counter}){original_destination_file_path.suffix}'
+
+                            destination_file_path = original_destination_file_path.with_name(new_name)
+                            counter += 1
+                else:
+                    print(f'Destination name is available: {destination_file_path.name}')
+
+
+
+                with destination_file_path.open("xb") as output:
+                    ready_response = {
+                        "status": "ready",
+                        "filename": destination_file_path.name
+                    }
+                    
+                    ready_messsage = json.dumps(ready_response) + "\n"
+                    ready_bytes = ready_messsage.encode('utf-8')
+                    connection.sendall(ready_bytes)
+
                     output.write(file_bytes)
                     bytes_received = len(file_bytes)
 
@@ -90,7 +162,7 @@ try:
                         # time.sleep(0.01)
                 received_hash = hashlib.sha256()
 
-                with destination.open("rb") as saved_file:
+                with destination_file_path.open("rb") as saved_file:
                     chunk = saved_file.read(4096)
 
                     while chunk != b"":
@@ -105,10 +177,28 @@ try:
                     "filename": filename,
                     "sha256": actual_hash
                 }
-                reply = json.dumps(receipt)
-            case _:
-                reply = "Unknown request"
+            case "list_received":
+                destination_folder = Path(__file__).parent / "received"
+                destination_folder.mkdir(exist_ok=True)
 
+                filenames = []
+
+                for item in destination_folder.iterdir():
+                    if item.is_file():
+                        filenames.append(item.name)
+
+                receipt = {
+                    "status": "ok",
+                    "type": "list_received",
+                    "files": filenames
+                }
+            case _:
+                receipt = {
+                    "status": "error",
+                    "message": "Unknown request"
+                }
+
+        reply = json.dumps(receipt)
         reply_bytes = reply.encode("utf-8")
         connection.sendall(reply_bytes)
         print(f'Sent message: {reply}')
