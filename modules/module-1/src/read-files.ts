@@ -1,8 +1,9 @@
 import { Dirent } from "node:fs";
 // import { readFile } from "node:fs/promises";
 import { readdir, stat } from "node:fs/promises";
-import { join, extname, relative } from "node:path";
-import { createRow } from "./create-csv";
+import { join, extname, relative, resolve } from "node:path";
+import type { InventoryRow } from "./create-csv";
+import { readMetadata } from "./read-metadata";
 
 // function readFiles(path: string): Promise<Entry> {
 
@@ -27,6 +28,7 @@ interface EntryFile {
     fileFormat: string;
     size: number;
     modifiedAt: Date;
+    capturedAt: string | null;
 }
 
 interface SummaryTotals {
@@ -92,13 +94,16 @@ export class DirectoryScanner {
             else if (entry.isFile()) {
                 const pathVar = join(entry.parentPath, entry.name);
                 const fileStats = await stat(pathVar)
+                const capturedAt = await readMetadata(pathVar)
+
                 const item: EntryFile = {
                     name: entry.name,
                     path: pathVar,
                     kind: "file",
                     fileFormat: extname(entry.name),
                     size: fileStats.size,
-                    modifiedAt: fileStats.mtime
+                    modifiedAt: fileStats.mtime,
+                    capturedAt: capturedAt
                 }
                 items.push(item)
             }
@@ -123,8 +128,8 @@ export class DirectoryScanner {
         }
     }
 
-    collectCsvRows(items: Entry[]): string[] {
-        const rows: string[] = [];
+    collectCsvRows(items: Entry[]): InventoryRow[] {
+        const rows: InventoryRow[] = [];
 
         for (const entry of items) {
             if (entry.kind === "folder") {
@@ -134,13 +139,16 @@ export class DirectoryScanner {
             } else {
                 const relativePath = relative(this.path, entry.path).replaceAll("\\", "/");
 
-                rows.push(createRow([
-                    relativePath,
-                    entry.name,
-                    entry.fileFormat,
-                    entry.size,
-                    entry.modifiedAt.toISOString(),
-                ]));
+                const row: InventoryRow = {
+                    source_path: resolve(entry.path),
+                    relative_path: relativePath,
+                    name: entry.name,
+                    extension: entry.fileFormat,
+                    size_bytes: entry.size,
+                    modified_at: entry.modifiedAt.toISOString(),
+                    captured_at: entry.capturedAt
+                };
+                rows.push(row);
             }
         }
 

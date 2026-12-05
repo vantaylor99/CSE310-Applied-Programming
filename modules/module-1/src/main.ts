@@ -5,19 +5,20 @@ import { writeCSV } from "./create-csv";
 const testFolderScan = new DirectoryScanner("modules/module-1/Parent Folder");
 const emptyFolderScan = new DirectoryScanner("modules/module-1/Parent Folder/Child Folder 1/Empty Folder");
 const fakeFolderScan = new DirectoryScanner("C:/repos/school/fakeFolder");
+const cameraScan = new DirectoryScanner("local-samples/camera-card");
 
 emptyFolderScan.displayResults().catch(console.error)
 testFolderScan.displayResults().catch(console.error)
 
-async function exportTestInventory(): Promise<void> {
-    const outputPath = "modules/module-1/practice/inventory-tests.csv";
-    const items = await testFolderScan.analyzeResults();
-    const rows = testFolderScan.collectCsvRows(items);
+async function exportInventory(): Promise<void> {
+    const outputPath = "local-samples/camera-inventory.csv";
+    const items = await cameraScan.analyzeResults();
+    const rows = cameraScan.collectCsvRows(items);
     await writeCSV(outputPath, rows);
     console.log(`Wrote ${rows.length} inventory rows to ${outputPath}`);
 }
 
-exportTestInventory().catch((error: unknown) => {
+exportInventory().catch((error: unknown) => {
     console.error(error);
     process.exitCode = 1;
 });

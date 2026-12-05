@@ -31,3 +31,5 @@ Each project's README includes its setup instructions, learning resources, and f
 # Future Work
 
 Connect the projects so a user can scan an SD card, analyze its inventory, and copy its files over a network while keeping the folder structure.
+
+See the [integration plan](docs/integration-plan.md) for design decisions and implementation milestones.

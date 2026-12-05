@@ -1,2 +1,8 @@
 node_modules/
 dist/
+
+# Local camera samples
+local-samples/
+
+# Local coaching instructions
+/AGENTS.md
